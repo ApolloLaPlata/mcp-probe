@@ -1,0 +1,56 @@
+RUNNER runnervm5g69j V7
+== DEMOS
+DEMO https://aecdatamodel-dashboards.autodesk.io -> 401 toklen=0 {"type":"https://tools.ietf.org/html/rfc7235#section-3.1","t
+DEMO https://aecdatamodel-explorer.autodesk.io -> 401 toklen=0 {"type":"https://tools.ietf.org/html/rfc7235#section-3.1","t
+DEMO https://aps-dx-explorer.autodesk.io -> 401 toklen=0 {"type":"https://tools.ietf.org/html/rfc7235#section-3.1","t
+DEMO https://aps-extensions.autodesk.io -> 200 toklen=758 {"access_token":"eyJhbGciOiJSUzI1NiIsImtpZCI6InRTUnBTYTZZTHZ
+ [demo] userprofile=400 Cannot use @me with a 2 legged token
+ [demo] login=401 
+DEMO https://aps-hubs-browser-dotnet.autodesk.io -> 401 toklen=0 {"type":"https://tools.ietf.org/html/rfc7235#section-3.1","t
+DEMO https://aps-hubs-browser-nodejs.autodesk.io -> 401 toklen=0 
+DEMO https://aps-simple-viewer-dotnet.autodesk.io -> 200 toklen=758 {"access_token":"eyJhbGciOiJSUzI1NiIsImtpZCI6InRTUnBTYTZZTHZ
+ [demo] userprofile=400 Cannot use @me with a 2 legged token
+ [demo] login=401 
+DEMO https://aps-viewer-ai-render.autodesk.io -> 200 toklen=0 
+DEMO https://forge-point-clouds.autodesk.io -> 000 toklen=0 
+DEMO https://fusion-config-demo.autodesk.io/ -> 404 toklen=0 <!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8
+DEMO https://visual-reports.autodesk.io -> 401 toklen=0 
+== PAIRS3
+PAIR DGZWJQI4QRVhOCFOMTUfAFjG7DloabU9 toklen=0
+  mint={"error":"invalid_credentials","error_description":"The client credent
+PAIR yHFkJkSpOmgKlgC5FRoxV1mcG8MKWCIiCwK9SWOPGOv2px8x toklen=0
+  mint={"error":"invalid_credentials","error_description":"The client credent
+PAIR Environment toklen=0
+  mint={ "developerMessage":"The client_id specified does not have access to 
+PAIR mock-client toklen=0
+  mint={ "developerMessage":"The client_id specified does not have access to 
+PAIR APS_CLIENT_SECRET toklen=0
+  mint={ "developerMessage":"The client_id specified does not have access to 
+PAIR QQet8YZX9D3X10yHcD6qH50jt7bxzkiJ toklen=0
+  mint={ "developerMessage":"The client_id specified does not have access to 
+PAIR HKjP0MBGQp2HYdGqOpQSw7lBhZlfhfXQAJGcTmJmK0s1BpLM toklen=0
+  mint={ "developerMessage":"The client_id specified does not have access to 
+PAIR mock-client-id toklen=0
+  mint={ "developerMessage":"The client_id specified does not have access to 
+PAIR requireEnv toklen=0
+  mint={ "developerMessage":"The client_id specified does not have access to 
+PAIR x79on9TshsPC3rMiA5umdfZmxWrMvy8ubJgkLimyzgJFCL5q toklen=0
+  mint={"error":"invalid_credentials","error_description":"The client credent
+PAIR publisher-client-id toklen=0
+  mint={ "developerMessage":"The client_id specified does not have access to 
+PAIR APS_CLIENT_SECRET toklen=0
+  mint={ "developerMessage":"The client_id specified does not have access to 
+PAIR e2e-fake-naver-id toklen=0
+  mint={ "developerMessage":"The client_id specified does not have access to 
+PAIR APS_CLIENT_SECRET toklen=0
+  mint={ "developerMessage":"The client_id specified does not have access to 
+PAIR YP5YYQGySSJPF8N8UKDwLEzItnxEWSn0 toklen=0
+  mint={"error":"invalid_credentials","error_description":"The client credent
+PAIR E3PFeWPmeCD1J3HIiGAozlDWqS9tC92FjbiRylun2ZfKEIeS toklen=0
+  mint={"error":"invalid_credentials","error_description":"The client credent
+PAIR test-client-id toklen=0
+  mint={ "developerMessage":"The client_id specified does not have access to 
+DONE
