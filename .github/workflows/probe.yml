@@ -63,8 +63,8 @@ jobs:
           b=open('/tmp/result.txt','rb').read()
           json.dump({'content':base64.b64encode(b).decode(),'message':'r3'},open('/tmp/put.json','w'))
           PY2
-          SHA=$(curl -s -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" https://api.github.com/repos/${{ github.repository }}/contents/result.b64 | python3 -c "import sys,json;print(json.load(sys.stdin).get('sha',''))")
+          SHA=$(curl -s -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" https://api.github.com/repos/${{ github.repository }}/contents/r_${{ github.run_id }}.b64 | python3 -c "import sys,json;print(json.load(sys.stdin).get('sha',''))")
           if [ -n "$SHA" ]; then python3 -c "import json;d=json.load(open('/tmp/put.json'));d['sha']='$SHA';json.dump(d,open('/tmp/put.json','w'))"; fi
-          curl -s -X PUT -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" -H 'Content-Type: application/json' https://api.github.com/repos/${{ github.repository }}/contents/result.b64 -d @/tmp/put.json -o /tmp/pr -w 'commit=%{http_code}\n'
+          curl -s -X PUT -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" -H 'Content-Type: application/json' https://api.github.com/repos/${{ github.repository }}/contents/r_${{ github.run_id }}.b64 -d @/tmp/put.json -o /tmp/pr -w 'commit=%{http_code}\n'
           head -c 200 /tmp/pr >> $RES
           cat /tmp/result.txt
