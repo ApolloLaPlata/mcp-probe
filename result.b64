@@ -1,0 +1,20 @@
+RUNNER runnervm5g69j 1001
+== paterik4 2leg
+{"error":"invalid_credentials","error_description":"The client credentials are invalid."}
+
+== paterik4 v1
+{ "developerMessage":"The requested resource does not exist.", "moreInfo": "https://aps.autodesk.com/en/docs/oauth/v2/developers_guide/error_handling/", "errorCode": ""}
+chosen=
+== login NOTOKEN
+HTTP 401 
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Sign in</title>
+<style>
+body{font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;back
+== login fakeJWT
+HTTP 401 
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Sign in</title>
+<style>
+body{font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;back
+DONE
