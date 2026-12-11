@@ -1,0 +1,52 @@
+name: sig
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  r:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e
+          npm i playwright@1.49.1 >/dev/null 2>&1
+          npx playwright install chromium --with-deps >/dev/null 2>&1
+          cat > s.js <<'JS'
+          const { chromium } = require('playwright');
+          const fs=require('fs');
+          const UASTR='Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/'+(120+Math.floor(Math.random()*20))+'.0.0.0 Safari/537.36';
+          (async()=>{
+            const out=[];
+            const em=await (await fetch('https://api.mail.tm/domains')).json();
+            const dom=em['hydra:member'][0].domain;
+            const addr='artex'+Date.now()+'@'+dom;
+            const acc=await fetch('https://api.mail.tm/accounts',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({address:addr,password:'Probe#2026xyz'})});
+            const at=(await acc.json());
+            out.push('MAIL '+addr+' pass=Probe#2026xyz id='+(at.id||JSON.stringify(at).slice(0,100)));
+            const tok=await fetch('https://api.mail.tm/token',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({address:addr,password:'Probe#2026xyz'})});
+            const td=await tok.json(); out.push('MAILTOK '+td.token);
+            const b=await chromium.launch({headless:true,args:['--disable-blink-features=AutomationControlled']});
+            const ctx=await b.newContext({userAgent:UASTR,viewport:{width:1366,height:900},locale:'en-US'});
+            await ctx.addInitScript(()=>Object.defineProperty(navigator,'webdriver',{get:()=>undefined}));
+            const p=await ctx.newPage();
+            await p.goto('https://accounts.autodesk.com/register',{waitUntil:'domcontentloaded',timeout:60000});
+            await p.waitForTimeout(4000);
+            await p.fill('#userName',addr);
+            await p.check('#generalTerms').catch(e=>out.push('termfail'));
+            await p.click('#verify_user_btn');
+            await p.waitForTimeout(15000);
+            out.push('URL '+p.url());
+            const els=await p.$$eval('input,select,button',ns=>ns.map(n=>n.tagName+' '+(n.name||'')+'|'+(n.id||'')+'|'+(n.type||'')));
+            out.push(...els);
+            out.push('BODY '+(await p.innerText('body')).replace(/\n+/g,' | ').slice(0,600));
+            require('fs').writeFileSync('result.txt',out.join('\n'));
+            await b.close();
+          })();
+          JS
+          timeout 150 node s.js
+          python3 - <<'PY'
+          import json,base64
+          json.dump({'content':base64.b64encode(open('result.txt','rb').read()).decode(),'message':'sig'},open('/tmp/put.json','w'))
+          PY
+          curl -s -X PUT -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" -H 'Content-Type: application/json' https://api.github.com/repos/${{ github.repository }}/contents/sig_${{ github.run_id }}.txt -d @/tmp/put.json -o /dev/null -w 'c=%{http_code}\n'
+          cat result.txt
