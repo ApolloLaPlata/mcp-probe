@@ -1,0 +1,11 @@
+https://aecdatamodel-dashboards.autodesk.io
+https://aecdatamodel-explorer.autodesk.io
+https://aps-dx-explorer.autodesk.io
+https://aps-extensions.autodesk.io
+https://aps-hubs-browser-dotnet.autodesk.io
+https://aps-hubs-browser-nodejs.autodesk.io
+https://aps-simple-viewer-dotnet.autodesk.io
+https://aps-viewer-ai-render.autodesk.io
+https://forge-point-clouds.autodesk.io
+https://fusion-config-demo.autodesk.io/
+https://visual-reports.autodesk.io
